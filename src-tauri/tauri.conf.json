@@ -1,26 +1,48 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Marea Baja",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "identifier": "com.mareabaja.game",
-  "build": { "frontendDist": "../dist" },
+  "build": {
+    "frontendDist": "../dist"
+  },
   "app": {
     "withGlobalTauri": true,
     "windows": [
-      { "title": "Marea Baja", "width": 1280, "height": 900, "minWidth": 800, "minHeight": 600, "resizable": true, "center": true }
+      {
+        "title": "Marea Baja",
+        "width": 1280,
+        "height": 900,
+        "minWidth": 800,
+        "minHeight": 600,
+        "resizable": true,
+        "center": true,
+        "fullscreen": true,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required"
+      }
     ],
-    "security": { "csp": null }
+    "security": {
+      "csp": null
+    }
   },
   "bundle": {
     "active": true,
     "targets": "all",
-    "createUpdaterArtifacts": false,
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
   },
   "plugins": {
     "updater": {
-      "pubkey": "PEGA_AQUI_LA_CLAVE_PUBLICA",
-      "endpoints": ["https://github.com/TU_USUARIO/TU_REPO/releases/latest/download/latest.json"]
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI5NjE0QTQyRDk4Qjc4NjkKUldScGVJdlpRa3BodVVaR1IxU2M5RDIybkk3V3VSL0JoQThRVDdHelNuVjNvaElVaWNabVVlU2EK",
+      "endpoints": [
+        "https://github.com/lito-xds/mareabaja/releases/latest/download/latest.json"
+      ]
     }
   }
 }

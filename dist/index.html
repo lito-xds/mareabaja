@@ -144,9 +144,9 @@ let S = Object.assign({ vol: 3, mus: 3, shake: 1, dark: 1, amb: 1, fx: 1, fps: 0
 /* ================= Menu music (plays only on the main menu) ================= */
 // menu: main menu only · game: normal rooms (pauses in the boss room and resumes where it was) · boss: boss fight
 const MUS = {}, MBASE = { menu: 0.7, game: 0.55, boss: 0.7 };
-let unlocked = false, audioBlocked = false;
+let unlocked = false, audioBlocked = false, MUSERR = '';
 function loadTrack(k, url) {
-  const a = new Audio(); a.loop = true; a.preload = 'auto'; a.volume = 0; MUS[k] = { a, v: 0 };
+  const a = new Audio(); a.loop = true; a.preload = 'auto'; a.volume = 0; MUS[k] = { a, v: 0 }; a.addEventListener('error', () => { MUSERR = 'archivo ' + (a.error ? a.error.code : '?'); });
   try { const b64 = (window.__TRACKS || {})[k]; if (b64) { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); a.src = URL.createObjectURL(new Blob([u], { type: 'audio/mpeg' })); return; } } catch (e) {}
   fetch(url).then(r => r.blob()).then(b => { a.src = URL.createObjectURL(b); }).catch(() => { a.src = url; });
 }
@@ -168,7 +168,7 @@ function musicTick(dt) {
     const m = MUS[k], target = want[k] ? S.mus / 5 * MBASE[k] * duck : 0;
     m.v += (target - m.v) * Math.min(1, dt * (want[k] ? (k === 'boss' ? 3 : 1.5) : 4));
     const nv = clamp(m.v, 0, 1); if (Math.abs(nv - (m.lv === undefined ? -1 : m.lv)) > 0.002 || (nv === 0) !== (m.lv === 0)) { m.a.volume = nv; m.lv = nv; }
-    if (target > 0 && m.v > 0.005 && m.a.paused && m.a.src && performance.now() - (m.rt || 0) > 400) { m.rt = performance.now(); m.a.play().then(() => { audioBlocked = false; }).catch(() => { audioBlocked = true; }); }
+    if (target > 0 && m.v > 0.005 && m.a.paused && m.a.src && performance.now() - (m.rt || 0) > 400) { m.rt = performance.now(); m.a.play().then(() => { audioBlocked = false; MUSERR = ''; }).catch(e => { audioBlocked = true; if (e && e.name !== 'NotAllowedError') MUSERR = e.name; }); }
     if (!want[k] && m.v < 0.01 && !m.a.paused) { m.a.pause(); if (k !== 'game') m.a.currentTime = 0; }
   }
   if (!inG && MUS.game && MUS.game.a.paused) MUS.game.a.currentTime = 0; // a new run starts the track over
@@ -2855,7 +2855,7 @@ function drawSettings() {
     glyph(SGLY[row.k || row.id], 50, y + 2, dang ? '#ff8a70' : sel ? '#ffd98a' : '#6f98a4');
     if (row.k || row.id === 'full') {
       txt(row.t, 64, y + 10, 13, tc, 'left', F_P);
-      const v = row.id === 'full' ? !!document.fullscreenElement : S[row.k], ac = sel ? '#ffd98a' : '#3a5560';
+      const v = row.id === 'full' ? isFS() : S[row.k], ac = sel ? '#ffd98a' : '#3a5560';
       if (row.type === 'range') { for (let k = 0; k < row.max; k++) R(290 + k * 9, y + 3, 7, 7, k < v ? (sel ? '#ffd98a' : '#e0a83c') : '#17323d'); if (sel) { tri(279, y + 3, -1, ac); tri(335 - 3, y + 3, 1, ac); } }
       else if (row.type === 'opt') { txt(row.opts[v], 306, y + 10, 13, sel ? '#ffe2a0' : '#8fb3bd', 'center', F_P); if (sel) { tri(262, y + 3, -1, ac); tri(332, y + 3, 1, ac); } }
       else { const err = row.id === 'full' && tAnim < (ui.fsErr || 0); if (err) txt('NO DISPONIBLE', 330, y + 10, 13, '#ff9a80', 'right', F_P); else { txt(v ? 'SÍ' : 'NO', 304, y + 10, 13, v ? '#7fffd0' : '#8fb3bd', 'right', F_P); R(310, y + 2, 22, 9, v ? '#1f6a56' : '#243942'); R(310, y + 2, 22, 1, 'rgba(0,0,0,.35)'); R(v ? 322 : 311, y + 3, 9, 7, v ? '#7fffd0' : '#7a8f98'); } }
@@ -2880,7 +2880,13 @@ function activate(id) {
   else if (id === 'save') { netClose(); saveGame(); ST.deep = Math.max(ST.deep, G.maxDepth); store.set('stats', ST); SFX.ok(); goFade(() => { state = 'menu'; ui.sel = 0; ui.sub = null; menuAt = tAnim; }); }
   else if (id === 'menu') { netClose(); goFade(() => { state = 'menu'; ui.sel = SAVE ? 0 : 1; ui.sub = null; menuAt = tAnim; }); }
 }
+let TFS = false;
+function tWin() { const T = window.__TAURI__; try { return T && T.window && T.window.getCurrentWindow ? T.window.getCurrentWindow() : null; } catch (e) { return null; } }
+function isFS() { return tWin() ? TFS : !!document.fullscreenElement; }
+setTimeout(() => { const w = tWin(); if (w) { const f = () => { try { w.isFullscreen().then(v => { TFS = v; }).catch(() => {}); } catch (e) {} }; f(); setInterval(f, 1500); } }, 300);
 function toggleFS() {
+  const w = tWin();
+  if (w) { const nv = !TFS; TFS = nv; try { w.setFullscreen(nv).catch(() => { TFS = !nv; ui.fsErr = tAnim + 2.5; }); } catch (e) { TFS = !nv; } SFX.menu(); return; }
   try {
     if (document.fullscreenElement) document.exitFullscreen();
     else { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => { ui.fsErr = tAnim + 2.5; }); }
@@ -3163,6 +3169,7 @@ function drawMenu() {
   if (ui.sub === 'how') { R(0, 0, LW, LH, 'rgba(2,10,16,.55)'); subPanel(drawHow); return; }
   if (ui.sub === 'settings') { R(0, 0, LW, LH, 'rgba(2,10,16,.55)'); subPanel(drawSettings); return; }
   drawCarousel();
+  if (MUSERR && mt > 2.5) txt('Sin música: ' + MUSERR, 192, 268, 14, '#e8553d', 'center', F_G);
   if (SAVE && mt > 1.8) { const d = SAVE.rooms[SAVE.cur].d * 7; txt('Partida guardada · ' + d + ' m · ' + SAVE.p.items.length + ' objetos · ' + fmtT(SAVE.time), 192, 246, 21, '#8fd8ee', 'center', F_G, '#04131f'); }
   if (mt > 1.8) txt(unlocked && !audioBlocked ? 'Flechas y Enter · o usa el ratón' : 'Pulsa una tecla o haz clic para activar la música', 192, 262, 18, '#6f98a4', 'center', F_G, '#04131f');
   txt('v0.3 beta', 380, 266, 15, '#4a7080', 'right', F_G); txt('Completado ' + completion() + '%  ·  Finales ' + ST.ends.length + '/' + ENDLIST.length, 4, 266, 15, '#6f98a4', 'left', F_G);
