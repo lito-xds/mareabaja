@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Marea Baja",
+  "version": "1.0.0",
+  "identifier": "com.mareabaja.game",
+  "build": { "frontendDist": "../dist" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      { "title": "Marea Baja", "width": 1280, "height": 900, "minWidth": 800, "minHeight": 600, "resizable": true, "center": true }
+    ],
+    "security": { "csp": null }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": false,
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "PEGA_AQUI_LA_CLAVE_PUBLICA",
+      "endpoints": ["https://github.com/TU_USUARIO/TU_REPO/releases/latest/download/latest.json"]
+    }
+  }
+}
